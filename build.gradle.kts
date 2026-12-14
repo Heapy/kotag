@@ -1,5 +1,6 @@
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.jvm.tasks.Jar
 import org.gradle.testing.jacoco.plugins.JacocoPluginExtension
 import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 import org.gradle.testing.jacoco.tasks.JacocoReport
@@ -12,6 +13,7 @@ plugins {
 
 val libraries = listOf(project, project(":kotag-sanitizer"))
 val bundle = layout.buildDirectory.dir("local-distribution/maven")
+val licenseFiles = files("LICENSE", "NOTICE")
 
 description = "Kotlin Multiplatform HTML parser with CSS selectors, streaming and source editing."
 project(":kotag-sanitizer").description = "Kotlin Multiplatform HTML fragment sanitizer built on Kotag."
@@ -27,8 +29,11 @@ configure(libraries) {
         options.compilerArgs.add("-Xlint:-options")
     }
 
-    tasks.withType<Jar>().configureEach {
-        from(rootProject.file("NOTICE")) { into("META-INF") }
+    // Kotlin uses Gradle's base Jar type for sources and metadata, and Zip for native KLIBs.
+    tasks.withType<Zip>().configureEach {
+        if (this is Jar || name.endsWith("Klib")) {
+            from(licenseFiles) { into("META-INF") }
+        }
     }
 
     // Keep packaging opt-in. The only configured repository is inside this project's build directory.
@@ -39,6 +44,12 @@ configure(libraries) {
                 pom {
                     name.set(libraryName)
                     description.set(libraryDescription)
+                    licenses {
+                        license {
+                            name.set("Apache License, Version 2.0")
+                            url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                        }
+                    }
                 }
             }
             repositories.maven {
@@ -144,7 +155,7 @@ if (providers.gradleProperty("localDistribution").isPresent) {
             include("io/heapy/kotag/**")
             into("maven")
         }
-        from("NOTICE")
+        from(licenseFiles)
         from("docs/install.md") { rename { "README.md" } }
         from("docs/sanitizer.md") {
             filteringCharset = "UTF-8"
@@ -161,7 +172,8 @@ tasks.register<Zip>("sourceZip") {
     archiveFileName.set("kotag-source.zip")
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
     into("kotag") {
-        from("README.md", "NOTICE", "build.gradle.kts", "settings.gradle.kts", "gradle.properties",
+        from(licenseFiles)
+        from("README.md", "build.gradle.kts", "settings.gradle.kts", "gradle.properties",
             "gradlew.bat")
         // Gradle file trees omit .gitignore by default. Stage its text under a neutral name.
         val ignore = providers.fileContents(layout.projectDirectory.file(".gitignore")).asText

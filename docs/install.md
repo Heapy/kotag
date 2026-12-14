@@ -11,7 +11,7 @@ The sanitizer pulls in the parser at runtime. Declare the parser directly if you
 
 ## Add the repository
 
-Unzip `kotag-maven.zip` under `vendor/kotag` in your application, keeping `maven` and `NOTICE` together. If building the bundle from source, run `./gradlew -PlocalDistribution localRepositoryZip` on a host that supports your targets. It writes the ZIP to `build/distributions`.
+Unzip `kotag-maven.zip` under `vendor/kotag` in your application, keeping `maven`, `LICENSE` and `NOTICE` together. If building the bundle from source, run `./gradlew -PlocalDistribution localRepositoryZip` on a host that supports your targets. It writes the ZIP to `build/distributions`.
 
 In the application's `settings.gradle.kts`, add the following repository to your existing dependency repositories. Keep Maven Central for the Kotlin standard library.
 
@@ -80,4 +80,8 @@ If your project already uses [Kotmark](https://github.com/Heapy/kotmark), use [t
 
 ## Replacing a local bundle
 
-This is a local development version. When replacing the files at the same coordinates, use `--refresh-dependencies` on the next consumer build if necessary. Keep the included WHATWG attribution and redistribution terms with the library.
+This is a local development version. When replacing the files at the same coordinates, use `--refresh-dependencies` on the next consumer build if necessary.
+
+## License
+
+Kotag and its sanitizer use the Apache License 2.0. Keep the included `LICENSE` and `NOTICE` files with the library. The notice contains the WHATWG attribution and redistribution terms.

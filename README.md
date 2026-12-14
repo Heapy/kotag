@@ -162,4 +162,8 @@ The JVM artifacts are `build/libs/kotag-jvm-0.1.0-local.jar` and `kotag-sanitize
 
 Configured targets include JVM, JS, Wasm/JS, Wasm/WASI, macOS ARM64, iOS, tvOS and watchOS devices and ARM64 simulators, Linux x64 and ARM64, and Windows x64 (MinGW). Native test execution depends on the host.
 
-The [verification guide](docs/testing.md) describes the optional pinned upstream suites, coverage reports, platforms tested, and prerequisites. The complete reference table ships in the source. Regenerate it with `python3 tools/generate-entities.py`. The generator verifies the checksum of [WHATWG's entity data](https://html.spec.whatwg.org/entities.json). See [NOTICE](NOTICE) for attribution and redistribution terms.
+The [verification guide](docs/testing.md) describes the optional pinned upstream suites, coverage reports, platforms tested, and prerequisites. The complete reference table ships in the source. Regenerate it with `python3 tools/generate-entities.py`. The generator verifies the checksum of [WHATWG's entity data](https://html.spec.whatwg.org/entities.json).
+
+## License
+
+Kotag and its sanitizer are licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for the attribution and redistribution terms for data, parsing rules and tables derived from the WHATWG HTML Standard.
