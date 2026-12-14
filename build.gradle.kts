@@ -1,25 +1,36 @@
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.jvm.tasks.Jar
+import org.gradle.plugins.signing.SigningExtension
 import org.gradle.testing.jacoco.plugins.JacocoPluginExtension
 import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
 import org.gradle.testing.jacoco.tasks.JacocoReport
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+import org.jetbrains.kotlin.gradle.plugin.KotlinPublicationFormat
 
 plugins {
     kotlin("multiplatform") version "2.5.0"
+    id("org.jetbrains.dokka") version "2.3.1" apply false
 }
 
 val libraries = listOf(project, project(":kotag-sanitizer"))
-val bundle = layout.buildDirectory.dir("local-distribution/maven")
+val localDistribution = providers.gradleProperty("localDistribution").isPresent
+val centralDistribution = providers.gradleProperty("centralDistribution").isPresent
+require(!localDistribution || !centralDistribution) { "Select either localDistribution or centralDistribution." }
+val releaseVersion = version.toString()
+val bundle = layout.buildDirectory.dir(if (centralDistribution) "central-distribution/maven" else "local-distribution/maven")
 val licenseFiles = files("LICENSE", "NOTICE")
+val repositoryUrl = "https://github.com/Heapy/kotag"
+val signingKey = providers.gradleProperty("signing.gnupg.keyName")
 
 description = "Kotlin Multiplatform HTML parser with CSS selectors, streaming and source editing."
 project(":kotag-sanitizer").description = "Kotlin Multiplatform HTML fragment sanitizer built on Kotag."
 
 configure(libraries) {
     apply(plugin = "org.jetbrains.kotlin.multiplatform")
+    if (!centralDistribution) version = "$releaseVersion-local"
     val libraryName = name
     val libraryDescription = description
 
@@ -36,19 +47,44 @@ configure(libraries) {
         }
     }
 
-    // Keep packaging opt-in. The only configured repository is inside this project's build directory.
-    if (providers.gradleProperty("localDistribution").isPresent) {
+    // Both repositories are local. Central accepts a signed ZIP of Maven paths.
+    if (localDistribution || centralDistribution) {
         apply(plugin = "maven-publish")
+        val documentation = if (centralDistribution) {
+            apply(plugin = "org.jetbrains.dokka")
+            // Each publication signs its own file. Sharing the JAR would also share its .asc output.
+            listOf("kotlinMultiplatform", "jvm").associateWith { publication ->
+                tasks.register<Jar>("${publication}JavadocJar") {
+                    if (publication == "jvm") archiveAppendix.set("jvm")
+                    archiveClassifier.set("javadoc")
+                    from(tasks.named("dokkaGeneratePublicationHtml"))
+                }
+            }
+        } else emptyMap()
         extensions.configure<PublishingExtension> {
             publications.withType<MavenPublication>().configureEach {
+                if (centralDistribution) artifact(documentation.getValue(name))
                 pom {
                     name.set(libraryName)
                     description.set(libraryDescription)
+                    url.set(repositoryUrl)
                     licenses {
                         license {
                             name.set("Apache License, Version 2.0")
                             url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
                         }
+                    }
+                    developers {
+                        developer {
+                            id.set("IRus")
+                            name.set("Ruslan Ibrahimau")
+                            url.set("https://github.com/IRus")
+                        }
+                    }
+                    scm {
+                        connection.set("scm:git:$repositoryUrl.git")
+                        developerConnection.set("scm:git:ssh://git@github.com/Heapy/kotag.git")
+                        url.set(repositoryUrl)
                     }
                 }
             }
@@ -57,10 +93,32 @@ configure(libraries) {
                 url = bundle.get().asFile.toURI()
             }
         }
+        if (centralDistribution && signingKey.isPresent) {
+            apply(plugin = "signing")
+            val publications = extensions.getByType<PublishingExtension>().publications
+            extensions.configure<SigningExtension> {
+                useGpgCmd()
+                sign(publications)
+            }
+        }
     }
 
     extensions.configure<KotlinMultiplatformExtension> {
         explicitApi()
+        if (centralDistribution) {
+            @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
+            publishing { publicationFormat.set(KotlinPublicationFormat.KOTLIN_ARCHIVE) }
+            // Keep the build machine's absolute checkout path out of published KLIBs.
+            targets.configureEach {
+                if (platformType != KotlinPlatformType.jvm && platformType != KotlinPlatformType.common) {
+                    compilations.named("main") {
+                        compileTaskProvider.configure {
+                            compilerOptions.freeCompilerArgs.add("-Xklib-relative-path-base=$rootDir")
+                        }
+                    }
+                }
+            }
+        }
 
         jvm {
             // Keep Kotlin's internal method names identical in local, benchmark and bundled builds.
@@ -144,7 +202,38 @@ configure(libraries) {
     }
 }
 
-if (providers.gradleProperty("localDistribution").isPresent) {
+if (centralDistribution) {
+    val stageCentral = tasks.register("stageCentral") {
+        group = "distribution"
+        description = "Stage Kotag's Kotlin Archives and JVM publications in a local Maven repository"
+        dependsOn(libraries.map { it.tasks.named("publishAllPublicationsToBundleRepository") })
+    }
+    val centralBundle = tasks.register<Zip>("centralBundle") {
+        group = "distribution"
+        description = "Package the signed Maven Central deployment for the Central Portal"
+        dependsOn(stageCentral)
+        inputs.property("publishingKey", signingKey.orElse(""))
+        archiveFileName.set("kotag-$releaseVersion-central.zip")
+        destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+        from(bundle) {
+            for (library in libraries) {
+                include("io/heapy/kotag/${library.name}/$releaseVersion/*")
+                include("io/heapy/kotag/${library.name}-jvm/$releaseVersion/*")
+            }
+        }
+        doFirst {
+            require(!signingKey.orNull.isNullOrBlank()) { "Set -Psigning.gnupg.keyName to the publishing key fingerprint." }
+        }
+    }
+    tasks.register<Exec>("verifyCentralBundle") {
+        group = "verification"
+        description = "Verify signed artifacts, checksums and KAR targets in the Central Portal ZIP"
+        dependsOn(centralBundle)
+        commandLine("python3", "tools/verify-central.py", signingKey.getOrElse(""))
+    }
+}
+
+if (localDistribution) {
     tasks.register<Zip>("localRepositoryZip") {
         group = "distribution"
         description = "Package the KMP modules in a local Maven repository under build/distributions"

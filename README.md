@@ -160,6 +160,8 @@ Use the wrapper with JDK 17 or newer. The project pins Kotlin 2.5.0 and Gradle 9
 
 The JVM artifacts are `build/libs/kotag-jvm-0.1.0-local.jar` and `kotag-sanitizer/build/libs/kotag-sanitizer-jvm-0.1.0-local.jar`. The [installation guide](docs/install.md) covers both libraries. `sourceZip` and `localRepositoryZip` write `kotag-source.zip` and `kotag-maven.zip` under `build/distributions`.
 
+The [Maven Central release build](docs/releasing.md) packages each library as a Kotlin Archive (`.kar.xz`) and a separate JVM JAR. The local bundle keeps individual target publications.
+
 Configured targets include JVM, JS, Wasm/JS, Wasm/WASI, macOS ARM64, iOS, tvOS and watchOS devices and ARM64 simulators, Linux x64 and ARM64, and Windows x64 (MinGW). Native test execution depends on the host.
 
 The [verification guide](docs/testing.md) describes the optional pinned upstream suites, coverage reports, platforms tested, and prerequisites. The complete reference table ships in the source. Regenerate it with `python3 tools/generate-entities.py`. The generator verifies the checksum of [WHATWG's entity data](https://html.spec.whatwg.org/entities.json).
