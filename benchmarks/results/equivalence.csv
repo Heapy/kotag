@@ -1,0 +1,15 @@
+page,jsoup,ksoup,jfiveparse,validator-nu,kotag_serialization,ksoup_serialization
+small,true,true,true,true,146-66f6c6f3995302f1,162-b4d0d18dc9048461
+articles,true,true,true,true,60786-9c707bb329a7caa4,65049-5b28b38c2b439162
+table,true,true,true,true,63634-600a689573ce5896,97661-8022330e917de28
+recovery,true,false,true,true,23976-ae3e265847c097fd,35789-2195d140c7e46e53
+text,true,true,true,true,295026-5d19342b0969a5e1,295045-d39d0ef5a8a058e1
+entities,true,true,true,true,32086-66b14259d39dae4b,33099-28284c02dbb2508d
+mixed,false,false,true,true,58120-dc7549d0d8bf3583,66053-89f8d2cbc1ebfe35
+cern,false,false,true,false,17990-b0d1b40f47102c79,18786-5f2ab1078ef98d11
+servo,false,false,true,true,20945-5f5bb94e92ba53e8,18304-5253a5818bafe7cc
+github,false,false,true,false,44293-ac2c96701d4ff982,47725-6a8806395d792829
+xwiki,false,false,true,false,55360-6bb421edbf61dc09,54890-42451ab0669991ee
+yahoo,false,false,true,false,82987-234c90fe1f80ac4f,89178-ad3aad1593356a38
+wiki,false,false,true,false,218369-27e369b58be6591c,263855-b7ec28ea7217f05c
+rfc9110,false,false,true,false,1187760-5eccb85c367ea847,1159456-795167702682dbb9

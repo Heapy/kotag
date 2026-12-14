@@ -1,0 +1,11 @@
+engine,matched,different,exceptions,no_doctype_matched,no_doctype_cases
+kotag,1725,0,0,1038,1038
+jsoup,1660,65,0,999,1038
+ksoup,1371,354,0,798,1038
+jfiveparse,1716,9,0,1034,1038
+validator-nu,833,892,0,833,1038
+kotag-fragments,206,0,0,206,206
+jsoup-fragments,205,1,0,205,206
+ksoup-fragments,121,85,0,121,206
+jfiveparse-fragments,206,0,0,206,206
+validator-nu-fragments,174,32,0,174,206

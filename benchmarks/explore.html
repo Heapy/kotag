@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kotag · Parser measurements</title>
+<style>
+  :root {color-scheme:light; --ink:#142f3a; --muted:#466371; --line:#cfdbdc; --main:#006759;
+    --base:#547789; --canvas:#f5f7f5; --paper:#fff; --warn:#854915}
+  * {box-sizing:border-box}
+  body {margin:0; color:var(--ink); background:var(--canvas); font:16px/1.5 system-ui,sans-serif}
+  main {max-width:1060px; margin:auto; padding:36px 32px}
+  header {display:flex; justify-content:space-between; gap:1em; flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:16px}
+  header strong {color:var(--main); font:700 18px ui-monospace,monospace}
+  header span, footer, small, summary, p {color:var(--muted)}
+  h1 {font:500 clamp(2.1rem,5vw,3.8rem)/1.07 Georgia,serif; margin:34px 0 16px; letter-spacing:-.03em}
+  h2 {font-size:1.13rem; margin:0}
+  p {margin:6px 0 20px; max-width:76ch}
+  form {display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin:26px 0 18px}
+  label {font-size:.82rem; font-weight:650; min-width:0}
+  select {width:100%; min-height:44px; margin-top:5px; background:var(--paper); color:var(--ink); border:1px solid #829799;
+    border-radius:6px; font:400 .95rem system-ui; padding:8px; text-overflow:ellipsis}
+  select:disabled {background:transparent; color:var(--muted); opacity:1; border-color:var(--line)}
+  :focus-visible {outline:3px solid var(--main); outline-offset:3px}
+  section {background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:24px 28px}
+  .row {display:grid; align-items:center; grid-template-columns:14.5em 1fr 10em; gap:18px; padding:15px 0; border-top:1px solid var(--line)}
+  .label {font-weight:600; overflow-wrap:anywhere}
+  small {display:block; font-size:.82rem; font-weight:400}
+  .flag {color:var(--warn); overflow-wrap:anywhere}
+  .track {height:17px; background:var(--canvas)}
+  .bar {height:100%; background:var(--base); border-radius:0 3px 3px 0}
+  .own {color:var(--main)}
+  .own .bar {background:var(--main)}
+  .value {text-align:right; font-size:1.1rem; font-variant-numeric:tabular-nums; font-weight:650}
+  #method {font-size:.89rem; margin:20px 0 0}
+  details {margin-top:22px; border-top:1px solid var(--line)}
+  summary {cursor:pointer; padding:16px 0 2px; font-weight:600}
+  pre {margin:6px 0 14px; font:13px/1.6 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere}
+  footer {font-size:.87rem; margin-top:18px}
+  @media(max-width:800px) {
+    main {padding:22px 18px}
+    form {grid-template-columns:1fr 1fr}
+    section {padding:18px}
+    .row {grid-template-columns:minmax(0,1fr) auto; gap:10px}
+    .track {grid-column:1/-1; grid-row:2; height:12px}
+  }
+  @media(max-width:420px) {form {grid-template-columns:1fr} .value {font-size:1rem} .row {font-size:.9rem}}
+  @media(prefers-color-scheme:dark) {
+    :root {color-scheme:dark; --ink:#f2f7f5; --muted:#b3c7d1; --line:#34464c; --main:#6ddbbe;
+      --base:#92b6ce; --canvas:#132128; --paper:#192e37; --warn:#ffcc90}
+  }
+  @media print {body {background:white} .bar {print-color-adjust:exact} details {display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>Kotag</strong><span>Apple M4 Max · macOS ARM64</span></header>
+<h1>Parser measurements</h1>
+<p>Choose a task to compare time, allocation or the size of a completed tree. The results describe one machine and these inputs.</p>
+<form>
+<label>Task<select id="task"></select></label>
+<label>Runtime<select id="runtime"></select></label>
+<label>Input<select id="page"></select></label>
+<label>Metric<select id="metric"></select></label>
+</form>
+<section aria-labelledby="heading">
+<div aria-live="polite">
+<h2 id="heading"></h2>
+<p id="scope"></p>
+</div>
+<div id="rows"></div>
+<p id="method"></p>
+<details><summary>Individual time samples in microseconds</summary><div id="samples"></div></details>
+</section>
+<footer>JVM comparisons use jsoup 1.24.1, jfiveparse 2.1.1, Validator.nu 1.4.16, Fleeksoft Ksoup 0.2.6 and Mohamed Rejeb’s Ksoup 0.6.0. Other runtimes compare with Fleeksoft Ksoup 0.2.6. Tree equality was checked separately on the JVM.</footer>
+<noscript>Enable JavaScript to view the interactive report. The same scores are available in the CSV files.</noscript>
+</main>
+<script>
+const data = /* results */null;
+const tasks = {
+    document:["Document", "Build a whole tree from a decoded string. The libraries differ in mutability and supported operations."],
+    fragment:["Fragment", "Build a contextual fragment in a div or table. All five JVM implementations returned matching trees."],
+    query:["CSS query", "Return all 250 matching elements for article.news > h2 > a[href] on a prebuilt tree using a compiled query."],
+    links:["Extract links", "Read the entire input and return 250 decoded links in source order. The chunked run uses 4,096-unit pieces."],
+    first:["First link", "Stop at the first decoded link. The callbacks see lexical events. jsoup StreamParser builds partial elements."],
+    features:["Other operations", "These operations do different work. Serialization uses a prebuilt tree. Source tracking retains the input, tokens and diagnostics."]
+};
+const pages = {articles:"250 articles", small:"Small page", table:"1,000 table rows", recovery:"Broken markup",
+    text:"Prose and script", entities:"Character references", mixed:"Mixed HTML and SVG",
+    cern:"CERN", servo:"Servo", github:"GitHub", xwiki:"XWiki", yahoo:"Yahoo! Japan", wiki:"Wikipedia", rfc9110:"RFC 9110",
+    cards:"250 cards in a div", rows:"1,000 rows in a table"};
+const groups = {
+    query:{queryKotag:"Kotag",queryJfiveparse:"jfiveparse",queryJsoup:"jsoup",queryKsoup:"Fleeksoft Ksoup"},
+    links:{callbackKotag:"Kotag callback",streamKotag:"Kotag tokens",chunkedEvents:"Kotag chunked tokens",streamKsoup:"Rejeb Ksoup callback"},
+    first:{firstCallback:"Kotag callback",firstChunkedCallback:"Kotag chunked callback",firstJsoup:"jsoup StreamParser",firstKsoup:"Rejeb Ksoup callback"},
+    features:{chunkedTree:"Chunked tree",trackedTree:"Source tracking",serialize:"Serialize tree"}
+};
+const engines = {kotag:"Kotag",trackedTree:"Kotag + source",jsoup:"jsoup",ksoup:"Fleeksoft Ksoup",
+    jfiveparse:"jfiveparse",validatorNu:"Validator.nu DOM"};
+const runtimes = {jvm:"JVM",js:"Kotlin/JS",wasmJs:"Wasm/JS",macosArm64:"Kotlin/Native"};
+const metrics = {time:"Time",memory:"Allocated bytes"};
+const sizeMetrics = {...metrics, bytes:"One tree · bytes", additional_bytes:"Second tree · bytes"};
+const [task, runtime, page, metric] = ["task","runtime","page","metric"].map(id => document.getElementById(id));
+function options(select, choices) {
+    const current = select.value;
+    select.replaceChildren(...Object.entries(choices).map(([v,label]) => new Option(label,v)));
+    select.disabled = select.length === 1;
+    if (Object.hasOwn(choices,current)) select.value = current;
+}
+function add(parent, tag, css, text) {
+    const el = document.createElement(tag);
+    el.className = css;
+    el.textContent = text;
+    parent.append(el);
+    return el;
+}
+const fmt = n => Number(n).toLocaleString("en-US",{maximumFractionDigits:n < 10 ? 3 : 2});
+function draw() {
+    const type = task.value;
+    options(runtime, type === "document" ? runtimes : {jvm:runtimes.jvm});
+    const jvm = runtime.value === "jvm";
+    const suite = type === "document" ? "ParseBenchmark" : type === "fragment" ? "FragmentBenchmark" : "ApiBenchmark";
+    const source = jvm ? data.jvm.filter(r => r.suite === suite) : data.kmp.filter(r => r.runtime === runtime.value);
+    const available = new Set(source.map(r => r.page));
+    options(page, Object.fromEntries(Object.entries(pages).filter(([id]) => available.has(id))));
+    const sizes = jvm && !groups[type] && data.footprints?.filter(r => r.page === page.value);
+    options(metric, sizes?.length ? sizeMetrics : jvm ? metrics : {time:metrics.time});
+    const memory = metric.value === "memory";
+    const second = metric.value === "additional_bytes";
+    const graph = second || metric.value === "bytes";
+    const key = graph ? metric.value : memory ? "bytes_per_op" : jvm ? "mean_us" : "median_us";
+    const corpus = data.equivalence.find(r => r.page === page.value);
+    const group = groups[type];
+    const results = graph ? sizes : source.filter(r => r.page === page.value && (!group || Object.hasOwn(group,r.method)));
+    const measured = results.filter(r => !r.preflight_error).sort((a,b) => a[key] - b[key]);
+    const failed = results.filter(r => r.preflight_error);
+    const maximum = Number(measured.at(-1)?.[key]);
+    const rows = document.getElementById("rows");
+    const samples = document.getElementById("samples");
+    document.querySelector("summary").textContent = graph ? "Reachable objects and bytes for both parses" :
+        memory ? "Individual allocation samples in bytes" : "Individual time samples in microseconds";
+    rows.replaceChildren();
+    samples.replaceChildren();
+    const title = graph ? (second ? "Extra bytes for a second tree" : "Bytes reachable from one tree") :
+        (jvm ? "Mean " : "Median ") + (memory ? "bytes allocated" : "time") + " per operation";
+    document.getElementById("heading").textContent = title + " · " + pages[page.value];
+    document.getElementById("scope").textContent = tasks[type][1];
+    let differs = false;
+    for (const r of measured) {
+        const method = r.method || r.engine;
+        const name = (group || engines)[method];
+        const own = name.startsWith("Kotag") || type === "features";
+        const row = add(rows, "div", own ? "row own" : "row", "");
+        const label = add(row, "div", "label", name);
+        if (!group && corpus?.[method === "validatorNu" ? "validator-nu" : method] === "false") {
+            add(label, "small", "flag", "Different tree on JVM");
+            differs = true;
+        }
+        const track = add(row, "div", "track", "");
+        add(track, "div", "bar", "").style.width = Number(r[key]) / maximum * 100 + "%";
+        const value = add(row, "div", "value", fmt(r[key]) + (memory || graph ? " B" : " µs"));
+        add(samples, "strong", "", name);
+        if (graph) {
+            add(value, "small", "", fmt(second ? r.additional_objects : r.objects) + " objects");
+            add(samples, "pre", "", "One tree   " + fmt(r.objects) + " objects   " + fmt(r.bytes) + " B\n" +
+                "Both trees " + fmt(+r.objects + +r.additional_objects) + " objects   " + fmt(+r.bytes + +r.additional_bytes) + " B");
+            continue;
+        }
+        if (jvm) add(value, "small", "", "± " + fmt(r[memory ? "error_bytes_per_op" : "error_us"]) + (memory ? " B" : " µs"));
+        const series = memory ? r.samples_bytes_by_fork : (r.samples_us_by_fork || r.samples_us_by_process);
+        add(samples, "pre", "", series.split(" | ").map((s, i) => (jvm ? "Fork " : "Run ") + (i+1) + "   " +
+            s.split(" ").map(fmt).join("   ")).join("\n"));
+    }
+    for (const r of failed) {
+        const row = add(rows, "div", "row", "");
+        add(row, "div", "label", engines[r.engine]);
+        add(row, "small", "flag", "Preflight failed. " + r.preflight_error);
+        add(row, "div", "value", "No timing");
+    }
+    const series = measured[0]?.samples_us_by_fork || measured[0]?.samples_us_by_process;
+    const runs = series ? series.split(" | ") : [];
+    const count = runs.reduce((n, samples) => n + samples.split(" ").length, 0);
+    const note = graph ? "OpenJDK JOL counts each reachable object once. The second tree adds only objects absent from the first tree, given the same input string. These sizes exclude temporary allocations and process overhead." :
+        !count ? "No completed measurements." : jvm ?
+        "JMH used " + count + " samples per result across " + runs.length + (runs.length === 1 ? " fork." : " forks.") +
+        " ± shows JMH’s 99.9% confidence margin." :
+        "Each median uses all " + count + " measured windows across " + runs.length +
+        (runs.length === 1 ? " fresh process." : " fresh processes.");
+    document.getElementById("method").textContent = note + (memory ? " Allocation counts cumulative bytes. Peak memory is a different metric." : "") +
+        (differs ? " Marked parsers differed from Kotag on the JVM after removing the leading doctype." : "");
+}
+if (data) {
+    options(task, Object.fromEntries(Object.entries(tasks).map(([id,t]) => [id,t[0]])));
+    document.querySelector("form").addEventListener("change", draw);
+    draw();
+} else {
+    document.querySelector("form").hidden = true;
+    document.getElementById("heading").textContent = "Build the offline report with python3 benchmarks/explore.py";
+    document.querySelector("details").hidden = true;
+}
+</script>
+</body>
+</html>

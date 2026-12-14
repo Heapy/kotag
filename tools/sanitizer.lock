@@ -1,0 +1,32 @@
+{
+  "cure53/DOMPurify": {
+    "revision": "c88b45ee28df64abdf8754ccf22ea9ea7939a1e6",
+    "files": {
+      "expect.mjs": "e9dfe85198df934fcced4069d6908162212fca77"
+    }
+  },
+  "web-platform-tests/wpt": {
+    "revision": "7795c4ddf52023f309cf045d7557ecb75bcefd07",
+    "files": {
+      "sanitizer-in-adoption-agency.sub.dat": "83d905c56d08fcd70767e26fa16aa75f12ff1ffc",
+      "sanitizer-script-tokenizer.sub.dat": "7a5623da9dd986d177e8364d5e76a5962d5e7b17",
+      "sethtml-safety.sub.dat": "b3ccabfa180c8d7594f399502379d11437389465",
+      "sethtml-tree-construction.sub.dat": "2f668d99fd78aac08d31317de1a1251095d4930d",
+      "sethtml-unsafety.sub.dat": "38bb4f30bcfb99007f8006d27735c489ee598c8f",
+      "sethtmlunsafe-toplevel-template-script.sub.dat": "43b91fe951088cd4717667a6c12216acc8ee491f"
+    }
+  },
+  "commonmark/commonmark-java": {
+    "revision": "9477a93b6b0965efc54c55bd40ad88fbbe25bc6f",
+    "files": {
+      "commonmark-java.txt": "f1fab281e98b6006a62afcc59ed910ae4bc6741f",
+      "gfm-spec.txt": "d42f3369ec269414f5285e1270fcf1fc488b1c07"
+    }
+  },
+  "commonmark/commonmark-spec": {
+    "revision": "8a5f7646e9f67c3004f023d262b3e6b596afc2ed",
+    "files": {
+      "commonmark-spec.txt": "c2ddfcdb5ba2ac46b97642302c943b179879af9d"
+    }
+  }
+}
