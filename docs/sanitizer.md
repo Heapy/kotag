@@ -4,10 +4,10 @@ Use the sanitizer for a complete HTML fragment that will go inside an ordinary H
 
 ## Standalone HTML
 
-Add the sanitizer to `commonMain.dependencies` after configuring the [local Maven bundle](install.md).
+Add the sanitizer to `commonMain.dependencies` after configuring [Maven Central](install.md).
 
 ```kotlin
-implementation("io.heapy.kotag:kotag-sanitizer:0.1.0-local")
+implementation("io.heapy.kotag:kotag-sanitizer:0.1.0")
 ```
 
 ```kotlin
@@ -48,7 +48,7 @@ With [Kotmark](https://github.com/Heapy/kotmark) and `kotag-sanitizer` in the sa
 
 ```kotlin
 implementation("io.heapy.kotmark:kotmark:0.1.0")
-implementation("io.heapy.kotag:kotag-sanitizer:0.1.0-local")
+implementation("io.heapy.kotag:kotag-sanitizer:0.1.0")
 ```
 
 ```kotlin
@@ -68,7 +68,7 @@ val html = sanitizer.sanitizeRendered { output -> renderer.render(document, outp
 check(html.trim() == "<p>Hello <em><strong>world</strong></em> <a>link</a></p>")
 ```
 
-Kotmark owns the optional renderer extension. It will remain disabled until Kotag is published. The example above works without it.
+This example works with Kotmark 0.1.0 and requires no renderer extension.
 
 Choose `HtmlPolicy.GitHub` if you enabled Kotmark's table, task list, alert, footnote or strikethrough extensions. The policy controls what survives and does not enable Markdown syntax. Filter only a renderer's string or appendable output. Direct `FlowContent` and DOM events bypass this step. Never send raw content to a live DOM to collect the HTML.
 

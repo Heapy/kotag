@@ -12,16 +12,18 @@ check(page.querySelector("li:has(a) > a")?.get("href") == "/1")
 check(page.querySelectorAll("li").map { it.textContent } == listOf("A & B", "C"))
 ```
 
-[Install the local bundle](docs/install.md) · [HTML sanitization and Kotmark](docs/sanitizer.md) · [Parser comparison across languages](docs/parser-survey.md) · [Test coverage and reproducibility](docs/testing.md) · [JVM and KMP measurements](docs/benchmarks.md)
+[Installation](docs/install.md) · [HTML sanitization and Kotmark](docs/sanitizer.md) · [Parser comparison across languages](docs/parser-survey.md) · [Test coverage and reproducibility](docs/testing.md) · [JVM and KMP measurements](docs/benchmarks.md)
 
 ## Install
 
-Build the [local Maven bundle](docs/install.md) with `./gradlew -PlocalDistribution localRepositoryZip`. After configuring its repository, add the modules you use to `commonMain.dependencies`.
+Kotag is available from Maven Central. With `mavenCentral()` configured, add the modules you use to `commonMain.dependencies` or your JVM project's `dependencies`.
 
 ```kotlin
-implementation("io.heapy.kotag:kotag:0.1.0-local")
-implementation("io.heapy.kotag:kotag-sanitizer:0.1.0-local")
+implementation("io.heapy.kotag:kotag:0.1.0")
+implementation("io.heapy.kotag:kotag-sanitizer:0.1.0")
 ```
+
+Kotlin 2.5.0 resolves the Kotlin Archive for JS, Wasm and Native automatically. JVM projects can also use the [JVM artifacts](docs/install.md#jvm-only) directly. The sanitizer brings in the parser at runtime.
 
 ## Filter HTML for display
 
